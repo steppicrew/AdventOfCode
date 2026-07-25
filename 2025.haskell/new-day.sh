@@ -44,10 +44,12 @@ module ${mod} (solve) where
 
 import AoC (Day, Solver, Expected (..), dayWith)
 
-part1 :: Solver Int
+-- Integer (arbitrary precision) by default so accumulations/products can't
+-- silently overflow; switch to Int for speed once you know the range is small.
+part1 :: Solver Integer
 part1 _input = 0
 
-part2 :: Solver Int
+part2 :: Solver Integer
 part2 _input = 0
 
 -- Only the listed (dataset, _) pairs run: 0 = real input, 1.. = reference sets.
