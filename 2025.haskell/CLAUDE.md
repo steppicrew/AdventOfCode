@@ -52,3 +52,16 @@ inputs sit next to the day's source, filename matching the module (`Day01.hs`
 - **HLS:** `hie.yaml` maps source paths to cabal components; more specific
   paths must precede the per-year `days` entries. Regenerate carefully — plain
   `gen-hie` mis-orders/over-broadens these.
+
+## Debugging a solution
+
+- `AoC.debug` / `debugShow` (stderr, gated by `AOC_DEBUG=1`) are the intended
+  debug channel, but they live in `IO`. Solvers and their helpers (e.g.
+  `processPart1`) are **pure**, so you can't call them there.
+- To inspect a value inside a pure function without changing its type, wrap the
+  return value with `Debug.Trace.traceShow x x` (or `trace ("label " ++ show x) x`).
+  Prints to stderr, returns the value unchanged, lazy (only fires when forced).
+  It's a temporary hack — remove before committing; prefer `scanl'` if you want
+  all intermediate fold states as real output.
+- Compiling a scratch `.hs` with plain `ghc` on this Arch box fails to find
+  `Prelude` — pass `-dynamic` (same reason as the `cabal.project` note above).
