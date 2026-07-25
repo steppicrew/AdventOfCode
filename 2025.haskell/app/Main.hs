@@ -17,11 +17,13 @@ import System.IO (hPutStrLn, stderr)
 import Text.Read (readMaybe)
 
 import qualified Y2025.Day01
+import qualified Y2025.Day02
 
 -- | Registry of solvable days, keyed by @(year, day)@.
 days :: Map.Map (Int, Int) Day
 days = Map.fromList
   [ ((2025, 1), Y2025.Day01.solve)
+  , ((2025, 2), Y2025.Day02.solve)
   ]
 
 main :: IO ()
