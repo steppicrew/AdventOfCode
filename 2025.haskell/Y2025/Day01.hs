@@ -2,7 +2,7 @@
 module Y2025.Day01 (solve) where
 
 import AoC (Day, Expected (..), Solver, dayWith)
-import Data.Foldable (Foldable (foldl'))
+import Data.List (foldl')
 
 parseLine :: String -> (Char, Int)
 parseLine (dir : rest) = (dir, read rest)
@@ -22,25 +22,20 @@ rotate _ _ _ = error "Invalid direction"
 
 processPart1 :: (Int, Int) -> (Char, Int) -> (Int, Int)
 processPart1 (pos, count) (dir, value) =
-    let (newPosition, _) = rotate pos dir value
-        result = (newPosition, count + if newPosition == 0 then 1 else 0)
-     in result
+    (newPosition, count + if newPosition == 0 then 1 else 0)
+  where
+    newPosition = fst $ rotate pos dir value
 
 part1 :: Solver Int
-part1 input =
-    let (_, count) = foldl' processPart1 (50, 0) (map parseLine (lines input)) -- Placeholder implementation
-     in count
+part1 input = snd $ foldl' processPart1 (50, 0) $ map parseLine $ lines input -- Placeholder implementation
 
 processPart2 :: (Int, Integer) -> (Char, Int) -> (Int, Integer)
 processPart2 (pos, count) (dir, value) =
     let (newPosition, zeroCount) = rotate pos dir value
-        result = (newPosition, count + zeroCount)
-     in result
+     in (newPosition, count + zeroCount)
 
 part2 :: Solver Integer
-part2 input =
-    let (_, count) = foldl' processPart2 (50, 0) (map parseLine (lines input)) -- Placeholder implementation
-     in count
+part2 input = snd $ foldl' processPart2 (50, 0) $ map parseLine $ lines input -- Placeholder implementation
 
 solve :: Day
 solve =
