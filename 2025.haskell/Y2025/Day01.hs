@@ -46,8 +46,8 @@ part2 input =
 
 solve :: Day
 solve = dayWith 2025 1 part1 part2
-  [ (1, Unknown)     -- ref set 1: runs, expected TBD (orange)
-  , (0, Unknown) ]   -- real input (dataset 0): runs, expected TBD
-  [ (1, Unknown)
-  , (0, Unknown) ]
+  [ (1, Known 3)      -- ref set 1
+  , (0, Known 1066) ] -- real input (dataset 0)
+  [ (1, Known 6)
+  , (0, Known 6223) ]
 
