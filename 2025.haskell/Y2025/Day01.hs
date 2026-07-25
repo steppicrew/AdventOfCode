@@ -1,7 +1,7 @@
 -- | AoC 2025, Day 1 — template. Replace 'part1' / 'part2' with the real solutions.
 module Y2025.Day01 (solve) where
 
-import AoC (Day, Solver, day)
+import AoC (Day, Solver, Expected (..), dayWith)
 import Data.Foldable (Foldable(foldl'))
 
 parseLine :: String -> (Char, Int)
@@ -45,5 +45,9 @@ part2 input =
     in count
 
 solve :: Day
-solve = day 2025 1 part1 part2
+solve = dayWith 2025 1 part1 part2
+  [ (1, Unknown)     -- ref set 1: runs, expected TBD (orange)
+  , (0, Unknown) ]   -- real input (dataset 0): runs, expected TBD
+  [ (1, Unknown)
+  , (0, Unknown) ]
 

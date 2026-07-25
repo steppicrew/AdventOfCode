@@ -2,13 +2,14 @@
 --
 -- > cabal run aoc -- <year> <day> [dataset]
 --
--- @year@ and @day@ select the puzzle; @dataset@ selects the input file
--- (0 = real input, default; 1.. = reference sets). See "AoC" for details.
+-- @year@ and @day@ select the puzzle; the optional @dataset@ selects the input
+-- file (0 = real input, 1.. = reference sets). With no @dataset@, every combo
+-- the day declares an expected value for is run. See "AoC" for details.
 --
 -- To wire up a new day, add it to 'days' below (new-day.sh does this).
 module Main (main) where
 
-import AoC (Day, runDay)
+import AoC (Day, runDayAll, runDayDataset)
 import qualified Data.Map.Strict as Map
 import System.Environment (getArgs, getProgName)
 import System.Exit (exitFailure)
@@ -27,23 +28,28 @@ main :: IO ()
 main = do
   args <- getArgs
   case args of
-    [y, d]       -> dispatch y d "0"
-    [y, d, dset] -> dispatch y d dset
+    [y, d]       -> dispatch y d Nothing
+    [y, d, dset] -> dispatch y d (Just dset)
     _            -> usage
 
 -- | Parse arguments and run the requested day, or report a helpful error.
-dispatch :: String -> String -> String -> IO ()
-dispatch yStr dStr dsetStr =
-  case (readMaybe yStr, readMaybe dStr, readMaybe dsetStr) of
-    (Just y, Just d, Just dataset) ->
+-- With no dataset, run every declared combo ('runDayAll'); with one, run just
+-- that dataset ('runDayDataset').
+dispatch :: String -> String -> Maybe String -> IO ()
+dispatch yStr dStr mDset =
+  case (readMaybe yStr, readMaybe dStr) of
+    (Just y, Just d) ->
       case Map.lookup (y, d) days of
-        Just theDay -> runDay dataset theDay
-        Nothing     -> die $ "year " ++ show y ++ " day " ++ show d
-                              ++ " is not registered (available: "
-                              ++ show (Map.keys days) ++ ")"
-    (Nothing, _, _) -> die $ "not a year: " ++ yStr
-    (_, Nothing, _) -> die $ "not a day number: " ++ dStr
-    (_, _, Nothing) -> die $ "not a dataset number: " ++ dsetStr
+        Nothing -> die $ "year " ++ show y ++ " day " ++ show d
+                          ++ " is not registered (available: "
+                          ++ show (Map.keys days) ++ ")"
+        Just theDay -> case mDset of
+          Nothing    -> runDayAll theDay
+          Just dStr' -> case readMaybe dStr' of
+            Just dataset -> runDayDataset dataset theDay
+            Nothing      -> die $ "not a dataset number: " ++ dStr'
+    (Nothing, _) -> die $ "not a year: " ++ yStr
+    (_, Nothing) -> die $ "not a day number: " ++ dStr
 
 usage :: IO ()
 usage = do
@@ -51,7 +57,8 @@ usage = do
   die $ "usage: " ++ prog ++ " <year> <day> [dataset]\n"
      ++ "  year    e.g. 2025\n"
      ++ "  day     1..25\n"
-     ++ "  dataset 0 = real input (default), 1.. = reference sets"
+     ++ "  dataset 0 = real input, 1.. = reference sets\n"
+     ++ "          (omit to run every declared combo)"
 
 die :: String -> IO a
 die msg = hPutStrLn stderr msg >> exitFailure
