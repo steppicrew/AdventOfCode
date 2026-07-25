@@ -9,30 +9,34 @@ parseRange [a] = parseRange [a, a]
 parseRange _ = error "Invalid range"
 
 parseInput :: String -> [[Integer]]
-parseInput line =
-  let result = map (parseRange . splitOn "-") (splitOn "," line)
-   in result
+parseInput line = map (parseRange . splitOn "-") $ splitOn "," line
 
 testRepeat :: Int -> Integer -> Bool
-testRepeat count n =
-  let s = show n
-      len = length s
-      l = len `div` count
-      part0 = take l s
-      result = len == l * count && all (\i -> take l (drop (i * l) s) == part0) [1 .. count - 1]
-   in result
+testRepeat count n = len == l * count && all checkPart [1 .. count - 1]
+ where
+  s = show n
+  len = length s
+  l = len `div` count
+  part0 = take l s
+  chunkAt :: Int -> String
+  chunkAt i = take l $ drop (i * l) s
+  checkPart :: Int -> Bool
+  checkPart i = chunkAt i == part0
+
+sumMatching :: (Integer -> Bool) -> [Integer] -> Integer
+sumMatching predicate = sum . filter predicate
 
 sumValidIds1 :: [Integer] -> Integer
-sumValidIds1 range = sum (filter (testRepeat 2) range)
+sumValidIds1 = sumMatching $ testRepeat 2
 
 part1 :: Solver Integer
-part1 input = foldl (\acc range -> acc + sumValidIds1 range) 0 (parseInput input)
+part1 = sum . map sumValidIds1 . parseInput
 
 sumValidIds2 :: [Integer] -> Integer
-sumValidIds2 range = sum (filter (\i -> any (`testRepeat` i) [2 .. (length (show i))]) range)
+sumValidIds2 = sumMatching $ \i -> any (`testRepeat` i) [2 .. (length $ show i)]
 
 part2 :: Solver Integer
-part2 input = foldl (\acc range -> acc + sumValidIds2 range) 0 (parseInput input)
+part2 = sum . map sumValidIds2 . parseInput
 
 -- Only the listed (dataset, _) pairs run: 0 = real input, 1.. = reference sets.
 -- Unknown = run, expected TBD (orange); Known v = compare (green/red).
