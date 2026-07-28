@@ -34,6 +34,7 @@ library days
     exposed-modules:
         Y2025.Day01
         Y2025.Day02
+        Y2025.Day03
     build-depends:    base ^>=4.18.2.1, aoc-lib
     default-language: Haskell2010
 
