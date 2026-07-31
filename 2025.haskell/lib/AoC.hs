@@ -42,6 +42,7 @@ module AoC (
   -- * Parsing helpers
   splitOn,
   wordsBy,
+  transpose,
   ints,
   Grid,
   parseGrid,
@@ -292,6 +293,12 @@ dropping the separators. Useful for splitting on any whitespace/punctuation.
 -}
 wordsBy :: (a -> Bool) -> [a] -> [[a]]
 wordsBy = Split.wordsBy
+
+transpose :: [[a]] -> [[a]]
+transpose [] = []
+transpose rows = if null firstRow then [] else firstRow : transpose (map tail rows)
+ where
+  firstRow = foldl' (\acc' row -> case row of [] -> acc'; (x : _) -> acc' ++ [x]) [] rows
 
 {- | Extract every (optionally signed) integer embedded in a string, ignoring
 all other characters. E.g. @ints \"x=3, y=-7\" == [3,-7]@.
