@@ -18,7 +18,11 @@ common warnings
 library aoc-lib
     import:           warnings
     hs-source-dirs:   lib
-    exposed-modules:  AoC
+    exposed-modules:
+        AoC
+        AoC.LazyMap
+        AoC.Map
+
     build-depends:
         base ^>=4.18.2.1,
         containers,
