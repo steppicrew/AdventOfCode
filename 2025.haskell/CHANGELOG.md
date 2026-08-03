@@ -1,4 +1,4 @@
-# Revision history for x2025-haskell
+# Revision history for aoc-haskell
 
 ## 0.1.0.0 -- YYYY-mm-dd
 

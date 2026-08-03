@@ -1,5 +1,5 @@
 cabal-version:      3.0
-name:               x2025-haskell
+name:               aoc-haskell
 version:            0.1.0.0
 synopsis:           Advent of Code solutions in Haskell (multi-year)
 license:            MIT

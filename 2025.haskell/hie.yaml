@@ -5,11 +5,11 @@
 cradle:
   cabal:
     - path: "./lib"
-      component: "x2025-haskell:lib:aoc-lib"
+      component: "aoc-haskell:lib:aoc-lib"
 
     - path: "./app/Main.hs"
-      component: "x2025-haskell:exe:aoc"
+      component: "aoc-haskell:exe:aoc"
 
     # Day solutions live under Y<year>/. Add a line per year.
     - path: "./Y2025"
-      component: "x2025-haskell:lib:days"
+      component: "aoc-haskell:lib:days"

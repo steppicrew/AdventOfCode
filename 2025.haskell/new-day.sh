@@ -3,7 +3,7 @@
 #   * Y<year>/DayNN.hs                          (module Y<year>.DayNN, `solve :: Day`)
 #   * Y<year>/DayNN_input.txt                   (real input, gitignored)
 #   * Y<year>/DayNN_input_ref1.txt              (first reference/sample set)
-#   * registers Y<year>.DayNN in the `days` library (x2025-haskell.cabal)
+#   * registers Y<year>.DayNN in the `days` library (aoc-haskell.cabal)
 #   * registers it in the dispatcher            (app/Main.hs)
 #
 # Usage: ./new-day.sh <year> <day>
@@ -22,7 +22,7 @@ mod="Y${year}.Day${nn}"          # e.g. Y2025.Day02
 qual="Y${year}.Day${nn}"
 src="Y${year}/Day${nn}.hs"
 input_base="Y${year}/Day${nn}"
-cabal_file="x2025-haskell.cabal"
+cabal_file="aoc-haskell.cabal"
 dispatcher="app/Main.hs"
 
 if [[ -e "$src" ]]; then
@@ -96,7 +96,7 @@ if [[ $new_year -eq 1 ]]; then
   cat >> "hie.yaml" <<EOF
 
     - path: "./Y${year}"
-      component: "x2025-haskell:lib:days"
+      component: "aoc-haskell:lib:days"
 EOF
   echo "Added Y${year} cradle entry to hie.yaml (new year)."
 fi

@@ -8,7 +8,7 @@ packages: .
 -- .dyn_hi interfaces Arch provides; disabling `library-vanilla` /
 -- `-dynamic-too` stops cabal from also attempting a static build (which
 -- would fail for the same missing-.hi reason and warns about -dynamic-too).
-package x2025-haskell
+package aoc-haskell
   shared: True
   executable-dynamic: True
   library-vanilla: False

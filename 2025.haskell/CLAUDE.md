@@ -1,4 +1,4 @@
-# AdventOfCode 2025.haskell — project guide
+# AdventOfCode haskell — project guide
 
 Multi-year Advent of Code solutions in Haskell. A single `aoc` executable
 dispatches to any year's day against any input set.
@@ -48,7 +48,7 @@ it; prefer `dayWith`. `new-day.sh` scaffolds the `dayWith` skeleton.
 ```
 
 `new-day.sh` creates `Y<year>/DayNN.hs` + input files and registers the module
-in `x2025-haskell.cabal` (the `days` library), `app/Main.hs` (the dispatcher
+in `aoc-haskell.cabal` (the `days` library), `app/Main.hs` (the dispatcher
 map), and — for a brand-new year — `hie.yaml`. Don't wire days up by hand;
 use the script so all three stay in sync.
 
