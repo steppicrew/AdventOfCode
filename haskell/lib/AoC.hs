@@ -43,6 +43,7 @@ module AoC (
   splitOn,
   wordsBy,
   transpose,
+  pairup,
   ints,
   Grid,
   parseGrid,
@@ -50,7 +51,7 @@ module AoC (
 
 import Control.Monad (forM_, when)
 import Data.Char (isDigit)
-import Data.List (foldl', sort, union)
+import Data.List (foldl', sort, tails, union)
 import qualified Data.List.Split as Split
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
@@ -299,6 +300,9 @@ transpose [] = []
 transpose rows = if null firstRow then [] else firstRow : transpose (map tail rows)
  where
   firstRow = foldl' (\acc' row -> case row of [] -> acc'; (x : _) -> acc' ++ [x]) [] rows
+
+pairup :: [a] -> [(a, a)]
+pairup l = [(e1, e2) | (e1 : rest) <- tails l, e2 <- rest]
 
 {- | Extract every (optionally signed) integer embedded in a string, ignoring
 all other characters. E.g. @ints \"x=3, y=-7\" == [3,-7]@.
