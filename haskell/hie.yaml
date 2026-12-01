@@ -13,3 +13,6 @@ cradle:
     # Day solutions live under Y<year>/. Add a line per year.
     - path: "./Y2025"
       component: "aoc-haskell:lib:days"
+
+    - path: "./Y2026"
+      component: "aoc-haskell:lib:days"

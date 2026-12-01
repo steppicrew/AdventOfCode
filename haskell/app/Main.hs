@@ -25,6 +25,7 @@ import qualified Y2025.Day06
 import qualified Y2025.Day07
 import qualified Y2025.Day08
 import qualified Y2025.Day09
+import qualified Y2026.Day01
 
 -- | Registry of solvable days, keyed by @(year, day)@.
 days :: Map.Map (Int, Int) Day
@@ -38,6 +39,7 @@ days = Map.fromList
   , ((2025, 7), Y2025.Day07.solve)
   , ((2025, 8), Y2025.Day08.solve)
   , ((2025, 9), Y2025.Day09.solve)
+  , ((2026, 1), Y2026.Day01.solve)
   ]
 
 main :: IO ()
