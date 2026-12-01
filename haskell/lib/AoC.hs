@@ -307,7 +307,7 @@ pairup l = [(e1, e2) | (e1 : rest) <- tails l, e2 <- rest]
 {- | Extract every (optionally signed) integer embedded in a string, ignoring
 all other characters. E.g. @ints \"x=3, y=-7\" == [3,-7]@.
 -}
-ints :: String -> [Int]
+ints :: String -> [Integer]
 ints [] = []
 ints s@(c : cs)
   | c == '-'
