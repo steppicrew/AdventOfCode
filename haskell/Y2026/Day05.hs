@@ -48,15 +48,13 @@ part2 input = sum $ loop (Set.empty, Set.singleton 0)
 
   loop :: (Set.Set Integer, Set.Set Integer) -> Set.Set Integer
   loop (allResults, lastResults) =
-    let newResults = applyOps (allResults, lastResults) in
-    if Set.null newResults
-      then allResults
-      else loop (Set.union allResults newResults, newResults)
+    let newResults = Set.difference (applyOps lastResults) allResults
+     in if Set.null newResults
+          then allResults
+          else loop (Set.union allResults newResults, newResults)
 
-  applyOps :: (Set.Set Integer, Set.Set Integer) -> Set.Set Integer
-  applyOps (allResults, lastResults) = Set.difference results allResults
-   where
-    results = Set.fromList [r | x <- Set.toList lastResults, op <- ops, let r = op x, r < 10000]
+  applyOps :: Set.Set Integer -> Set.Set Integer
+  applyOps values = Set.fromList [r | x <- Set.toList values, op <- ops, let r = op x, r < 10000]
 
 -- Only the listed (dataset, _) pairs run: 0 = real input, 1.. = reference sets.
 -- Unknown = run, expected TBD (orange); Known v = compare (green/red).
