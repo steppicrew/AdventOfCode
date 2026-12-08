@@ -13,12 +13,12 @@ data Config = Config
   }
   deriving (Show)
 
-parseConfig :: String -> Config
-parseConfig input = case lines input of
+parseConfig :: Integer -> String -> Config
+parseConfig offset input = case lines input of
   [seedLine, startLine, lengthLine] ->
     Config
       { seed = field "Seed: " seedLine
-      , passwordStart = read (field "Password start: " startLine)
+      , passwordStart = read (field "Password start: " startLine) + offset
       , passwordLength = read (field "Password length: " lengthLine)
       }
   _ -> error "unexpected input format"
@@ -72,8 +72,7 @@ traceBack seedLength pos =
 password :: Integer -> String -> String
 password offset input = [seed config !! p | p <- seedPositions]
  where
-  config' = parseConfig input
-  config = config'{passwordStart = passwordStart config' + offset}
+  config = parseConfig offset input
   seedLength = toInteger (length (seed config))
   start = passwordStart config - 1 -- input is 1-based
   positionsToFind = [start .. start + passwordLength config - 1]
