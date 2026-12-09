@@ -47,6 +47,8 @@ module AoC (
   ints,
   Grid,
   parseGrid,
+  showGrid,
+  printGrid,
 ) where
 
 import Control.Monad (forM_, when)
@@ -58,7 +60,7 @@ import qualified Data.Map.Strict as Map
 import System.CPUTime (getCPUTime)
 import System.Environment (lookupEnv)
 import System.Exit (exitFailure)
-import System.IO (hIsTerminalDevice, hPutStrLn, stderr, stdout)
+import System.IO (hIsTerminalDevice, hPutStr, hPutStrLn, stderr, stdout)
 import Text.Printf (printf)
 
 {- | A solver takes the raw input file contents and produces an answer that
@@ -329,6 +331,26 @@ parseGrid = foldl' addRow Map.empty . zip [0 ..] . lines
  where
   addRow g (r, row) =
     foldl' (\g' (c, ch) -> Map.insert (r, c) ch g') g (zip [0 ..] row)
+
+{- | Render a 'Grid' back to text under a title line, one line per row (the
+inverse of 'parseGrid'). Cells missing from the map are shown as spaces; an
+empty title omits the title line. Pure, so a solver can print it with
+@Debug.Trace.trace (showGrid "after fill" g) g@.
+-}
+showGrid :: String -> Grid -> String
+showGrid title grid = header ++ body
+ where
+  header = if null title then "" else title ++ "\n"
+  body
+    | Map.null grid = ""
+    | otherwise = unlines [[Map.findWithDefault ' ' (r, c) grid | c <- [c0 .. c1]] | r <- [r0 .. r1]]
+  ks = Map.keys grid
+  (r0, r1) = (minimum (map fst ks), maximum (map fst ks))
+  (c0, c1) = (minimum (map snd ks), maximum (map snd ks))
+
+-- | Print a titled 'Grid' to stderr, so it doesn't mix with the part results.
+printGrid :: String -> Grid -> IO ()
+printGrid title = hPutStr stderr . showGrid title
 
 -- * Internals ---------------------------------------------------------------
 
