@@ -215,23 +215,26 @@ updateCandidateGrid grid oldCandidates positions = if any invalidCandidate updat
   updatedCandidates = concat [fixCandidateGrid grid p | p <- positions]
   newCandidates = Map.union (Map.fromList updatedCandidates) cleanedCandidatesMap
 
-fillMissingGrid2 :: Grid -> Map Pos [Char] -> Int -> Maybe Grid
-fillMissingGrid2 previousGrid previousCandidateGrid count = setSureCandidates
+-- | Search for the single loop. Forced cells (one candidate left) are placed
+-- one at a time, so two forced cells that don't fit together show up as a
+-- neighbour without candidates. The ring walk is the expensive part, and a ring
+-- never opens again once closed, so it runs only once per chain of forced
+-- cells, from every cell placed since the last check (@placed@).
+fillMissingGrid2 :: Grid -> Map Pos [Char] -> [Pos] -> Int -> Maybe Grid
+fillMissingGrid2 previousGrid previousCandidateGrid placed count = setSureCandidates
  where
   setSureCandidates :: Maybe Grid
-  setSureCandidates =
-    if not (null sureCandidates)
-      then case (testInvalidLoops nextGrid (map fst sureCandidates) count, newCandidateGrid) of
-        (FullLoop, _) -> Just nextGrid
-        (SmallRing, _) -> Nothing
-        (_, Just cg) -> fillMissingGrid2 nextGrid cg count
-        (_, Nothing) -> Nothing
-      else tryCandidates
-   where
-    nextGrid = Map.union (Map.fromList sureCandidates) previousGrid
-    newCandidateGrid = updateCandidateGrid nextGrid previousCandidateGrid $ map fst sureCandidates
-
-    sureCandidates = map (\(p, c) -> (p, head c)) $ filter filterOneCandidate allCandidates
+  setSureCandidates = case find filterOneCandidate allCandidates of
+    Just (pos, [c1]) ->
+      case updateCandidateGrid nextGrid previousCandidateGrid [pos] of
+        Just cg -> fillMissingGrid2 nextGrid cg (pos : placed) count
+        Nothing -> Nothing
+     where
+      nextGrid = Map.insert pos c1 previousGrid
+    _ -> case testInvalidLoops previousGrid placed count of
+      FullLoop -> Just previousGrid
+      SmallRing -> Nothing
+      NoRing -> tryCandidates
 
   tryCandidates :: Maybe Grid
   tryCandidates = case find filterTwoCandidates allCandidates of
@@ -240,18 +243,14 @@ fillMissingGrid2 previousGrid previousCandidateGrid count = setSureCandidates
       try :: [Char] -> Maybe Grid
       try [] = Nothing
       try (candidate : remaining) =
-        case (validLoopOrOpen, newCandidateGrid) of
-          (FullLoop, _) -> Just nextGrid
-          (SmallRing, _) -> try remaining
-          (_, Just newCandidateGrid') ->
-            case fillMissingGrid2 nextGrid newCandidateGrid' count of
+        case updateCandidateGrid nextGrid previousCandidateGrid [pos] of
+          Just newCandidateGrid ->
+            case fillMissingGrid2 nextGrid newCandidateGrid [pos] count of
               Nothing -> try remaining
               r -> r
-          (_, Nothing) -> try remaining
+          Nothing -> try remaining
        where
         nextGrid = Map.insert pos candidate previousGrid
-        validLoopOrOpen = testInvalidLoops nextGrid [pos] count
-        newCandidateGrid = updateCandidateGrid nextGrid previousCandidateGrid [pos]
     _ -> Nothing
 
   filterOneCandidate :: (Pos, [Char]) -> Bool
@@ -269,7 +268,7 @@ fillMissingGrid2 previousGrid previousCandidateGrid count = setSureCandidates
 part2 :: Solver Integer
 part2 input = maybe 0 printTime newGrid
  where
-  newGrid = fillMissingGrid2 grid candidatesMap (Map.size (Map.filter (/= '#') grid))
+  newGrid = fillMissingGrid2 grid candidatesMap [] (Map.size (Map.filter (/= '#') grid))
   unknownFields = Map.keys $ Map.filter (== '.') grid
   candidatesMap = Map.fromList $ map (\key -> (key, getCandidates grid key)) unknownFields
   grid = fst $ fillMissingGrid (parseGrid input)
