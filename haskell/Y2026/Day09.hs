@@ -1,3 +1,7 @@
+{-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
+
+{-# HLINT ignore "Use second" #-}
+
 -- | AoC 2026, Day 9.
 module Y2026.Day09 (solve) where
 
@@ -133,10 +137,7 @@ possibleCandidates =
     ]
 
 getCandidates :: Grid -> Pos -> [Char]
-getCandidates grid p = case candidates of
-  c | Set.null c -> []
-  c | Set.size c == 1 -> error ("One candidate should not happen: " ++ show (p, c))
-  c -> Set.toList c
+getCandidates grid p = Set.toList candidates
  where
   lookupNeighbor :: Pos -> Char
   lookupNeighbor dp = Map.findWithDefault '#' (add p dp) grid
@@ -163,6 +164,12 @@ getLoopNeighborDirs 'J' = Just ((0, -1), (-1, 0))
 getLoopNeighborDirs '7' = Just ((0, -1), (1, 0))
 getLoopNeighborDirs _ = Nothing
 
+-- TODO: re-evaluate the ring check, it is now the bottleneck of part 2 (~27s).
+-- On the real input the search makes ~74k walks with ~33M steps in total
+-- (avg ~450, max ~19k), each step a Map lookup plus a Set insert.
+-- Idea: keep a map from each open segment end to its other end; placing a
+-- cell then needs one lookup to see whether it joins both ends of the same
+-- segment (= a ring), instead of walking the whole segment.
 testLoop :: Grid -> Set Pos -> Pos -> Int -> (Set Pos, Ring)
 testLoop grid seen startPos count' =
   case getLoopNeighborDirs (grid Map.! startPos) of
@@ -202,17 +209,32 @@ updateCandidateGrid grid oldCandidates positions = if any invalidCandidate updat
     neighbors' = filter (\p -> '.' == Map.findWithDefault '#' p grid) $ map (add pos) neighbors
 
   invalidCandidate :: (Pos, [Char]) -> Bool
-  invalidCandidate (_, chars) = length chars < 2
+  invalidCandidate (_, chars) = null chars
 
   cleanedCandidatesMap = Map.withoutKeys oldCandidates (Set.fromList positions)
   updatedCandidates = concat [fixCandidateGrid grid p | p <- positions]
   newCandidates = Map.union (Map.fromList updatedCandidates) cleanedCandidatesMap
 
 fillMissingGrid2 :: Grid -> Map Pos [Char] -> Int -> Maybe Grid
-fillMissingGrid2 previousGrid previousCandidateGrid count = tryCandidates
+fillMissingGrid2 previousGrid previousCandidateGrid count = setSureCandidates
  where
+  setSureCandidates :: Maybe Grid
+  setSureCandidates =
+    if not (null sureCandidates)
+      then case (testInvalidLoops nextGrid (map fst sureCandidates) count, newCandidateGrid) of
+        (FullLoop, _) -> Just nextGrid
+        (SmallRing, _) -> Nothing
+        (_, Just cg) -> fillMissingGrid2 nextGrid cg count
+        (_, Nothing) -> Nothing
+      else tryCandidates
+   where
+    nextGrid = Map.union (Map.fromList sureCandidates) previousGrid
+    newCandidateGrid = updateCandidateGrid nextGrid previousCandidateGrid $ map fst sureCandidates
+
+    sureCandidates = map (\(p, c) -> (p, head c)) $ filter filterOneCandidate allCandidates
+
   tryCandidates :: Maybe Grid
-  tryCandidates = case find candidateFilter (Map.toList previousCandidateGrid) of
+  tryCandidates = case find filterTwoCandidates allCandidates of
     Just (pos, [c1, c2]) -> try [c1, c2]
      where
       try :: [Char] -> Maybe Grid
@@ -227,15 +249,22 @@ fillMissingGrid2 previousGrid previousCandidateGrid count = tryCandidates
               r -> r
           (_, Nothing) -> try remaining
        where
-        (nextGrid, newTiles) = fillMissingGrid $ Map.insert pos candidate previousGrid
-        validLoopOrOpen = testInvalidLoops nextGrid (pos : newTiles) count
-        newCandidateGrid = updateCandidateGrid nextGrid previousCandidateGrid (pos : newTiles)
+        nextGrid = Map.insert pos candidate previousGrid
+        validLoopOrOpen = testInvalidLoops nextGrid [pos] count
+        newCandidateGrid = updateCandidateGrid nextGrid previousCandidateGrid [pos]
     _ -> Nothing
-   where
-    candidateFilter :: (Pos, [Char]) -> Bool
-    candidateFilter (_, cands) = case cands of
-      [_, _] -> True
-      _ -> False
+
+  filterOneCandidate :: (Pos, [Char]) -> Bool
+  filterOneCandidate (_, cands) = case cands of
+    [_] -> True
+    _ -> False
+
+  filterTwoCandidates :: (Pos, [Char]) -> Bool
+  filterTwoCandidates (_, cands) = case cands of
+    [_, _] -> True
+    _ -> False
+
+  allCandidates = Map.toList previousCandidateGrid
 
 part2 :: Solver Integer
 part2 input = maybe 0 printTime newGrid
