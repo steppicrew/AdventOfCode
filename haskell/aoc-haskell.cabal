@@ -53,6 +53,7 @@ library days
         Y2026.Day06
         Y2026.Day07
         Y2026.Day08
+        Y2026.Day09
     build-depends:    base ^>=4.18.2.1, aoc-lib, containers, split
     default-language: Haskell2010
 
