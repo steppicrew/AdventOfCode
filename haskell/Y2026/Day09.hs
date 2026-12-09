@@ -15,6 +15,8 @@ data Dir = DirLeft | DirRight | DirTop | DirBottom
 data Ring = NoRing | SmallRing | FullLoop
   deriving (Show, Eq, Ord, Enum, Bounded)
 
+type Pos = (Int, Int)
+
 connectsTo :: Dir -> String
 connectsTo DirLeft = "-J7"
 connectsTo DirRight = "-FL"
@@ -36,15 +38,15 @@ baseTimes = Map.fromList [('|', 2), ('-', 3), ('F', 5), ('7', 7), ('L', 11), ('J
 printTime :: Grid -> Integer
 printTime grid = sum $ map calcTime $ Map.toList grid
  where
-  calcTime :: ((Int, Int), Char) -> Integer
+  calcTime :: (Pos, Char) -> Integer
   calcTime (_, '#') = 0
   calcTime (_, '.') = 0
   calcTime ((y, x), c) = (1 + (1000 * toInteger x) + toInteger y) * (baseTimes Map.! c)
 
-neighbors :: [(Int, Int)]
+neighbors :: [Pos]
 neighbors = [(0, -1), (-1, 0), (0, 1), (1, 0)]
 
-connecting :: Map (Int, Int) String
+connecting :: Map Pos String
 connecting =
   Map.fromList
     [ ((0, -1), connectsTo DirRight)
@@ -53,7 +55,7 @@ connecting =
     , ((1, 0), connectsTo DirTop)
     ]
 
-blocking :: Map (Int, Int) String
+blocking :: Map Pos String
 blocking =
   Map.fromList
     [ ((0, -1), blocksTo DirRight)
@@ -62,23 +64,23 @@ blocking =
     , ((1, 0), blocksTo DirTop)
     ]
 
-add :: (Int, Int) -> (Int, Int) -> (Int, Int)
+add :: Pos -> Pos -> Pos
 add (y1, x1) (y2, x2) = (y1 + y2, x1 + x2)
 
-neg :: (Int, Int) -> (Int, Int)
+neg :: Pos -> Pos
 neg (y, x) = (negate y, negate x)
 
-getAllUncertain :: Grid -> [(Int, Int)]
+getAllUncertain :: Grid -> [Pos]
 getAllUncertain grid = Map.keys (Map.filter (== '.') grid)
 
-fillMissingGrid :: Grid -> (Grid, [(Int, Int)])
+fillMissingGrid :: Grid -> (Grid, [Pos])
 fillMissingGrid grid = case fillMissing grid (getAllUncertain grid) of
   (_, []) -> (grid, [])
   (newGrid, newTiles) -> (filledGrid, newTiles ++ newTiles2)
    where
     (filledGrid, newTiles2) = fillMissingGrid newGrid
  where
-  fillMissing :: Grid -> [(Int, Int)] -> (Grid, [(Int, Int)])
+  fillMissing :: Grid -> [Pos] -> (Grid, [Pos])
   fillMissing grid' [] = (grid', [])
   fillMissing grid' (pos : rest) = case findMissing grid' pos of
     Just (p, c) -> (newGrid, p : newTiles)
@@ -86,7 +88,7 @@ fillMissingGrid grid = case fillMissing grid (getAllUncertain grid) of
       (newGrid, newTiles) = fillMissing (Map.insert p c grid') rest
     _ -> fillMissing grid' rest
 
-  findMissing :: Grid -> (Int, Int) -> Maybe ((Int, Int), Char)
+  findMissing :: Grid -> Pos -> Maybe (Pos, Char)
   findMissing grid' pos = case getConnectingNeighbors pos of
     [True, True, False, False] -> Just (pos, 'J')
     [True, False, True, False] -> Just (pos, '-')
@@ -104,16 +106,16 @@ fillMissingGrid grid = case fillMissing grid (getAllUncertain grid) of
       [False, False, True, True] -> Just (pos, 'J')
       _ -> Nothing
    where
-    getConnectingNeighbors :: (Int, Int) -> [Bool]
+    getConnectingNeighbors :: Pos -> [Bool]
     getConnectingNeighbors p = [connects dp (Map.findWithDefault '#' (add p dp) grid') | dp <- neighbors]
      where
-      connects :: (Int, Int) -> Char -> Bool
+      connects :: Pos -> Char -> Bool
       connects p' c = c `elem` (connecting Map.! p')
 
-    getBlockingNeighbors :: (Int, Int) -> [Bool]
+    getBlockingNeighbors :: Pos -> [Bool]
     getBlockingNeighbors p = [blocks dp (fromMaybe '#' (Map.lookup (add p dp) grid')) | dp <- neighbors]
      where
-      blocks :: (Int, Int) -> Char -> Bool
+      blocks :: Pos -> Char -> Bool
       blocks p' c = c `elem` (blocking Map.! p')
 
 part1 :: Solver Integer
@@ -121,7 +123,7 @@ part1 input = printTime newGrid
  where
   newGrid = fst $ fillMissingGrid (parseGrid input)
 
-possibleCandidates :: Map (Int, Int) (([Char], Set Char), ([Char], Set Char))
+possibleCandidates :: Map Pos (([Char], Set Char), ([Char], Set Char))
 possibleCandidates =
   Map.fromList
     [ ((0, -1), ((connectsTo DirRight, Set.fromList (connectsTo DirLeft)), (blocksTo DirRight, Set.fromList (blocksTo DirLeft))))
@@ -130,16 +132,16 @@ possibleCandidates =
     , ((1, 0), ((connectsTo DirTop, Set.fromList (connectsTo DirBottom)), (blocksTo DirTop, Set.fromList (blocksTo DirBottom))))
     ]
 
-getCandidates :: Grid -> (Int, Int) -> [Char]
+getCandidates :: Grid -> Pos -> [Char]
 getCandidates grid p = case candidates of
   c | Set.null c -> []
   c | Set.size c == 1 -> error ("One candidate should not happen: " ++ show (p, c))
   c -> Set.toList c
  where
-  lookupNeighbor :: (Int, Int) -> Char
+  lookupNeighbor :: Pos -> Char
   lookupNeighbor dp = Map.findWithDefault '#' (add p dp) grid
 
-  getDirCandidates :: (Int, Int) -> Char -> Set Char
+  getDirCandidates :: Pos -> Char -> Set Char
   getDirCandidates dir c = case Map.lookup dir possibleCandidates of
     Just ((allow, allowCandidates), (block, blockCandidates)) ->
       if c `elem` allow
@@ -152,7 +154,7 @@ getCandidates grid p = case candidates of
 
   candidates = foldl' (\set dir -> Set.intersection set (getDirCandidates dir (lookupNeighbor dir))) allValid neighbors
 
-getLoopNeighborDirs :: Char -> Maybe ((Int, Int), (Int, Int))
+getLoopNeighborDirs :: Char -> Maybe (Pos, Pos)
 getLoopNeighborDirs '-' = Just ((0, -1), (0, 1))
 getLoopNeighborDirs '|' = Just ((-1, 0), (1, 0))
 getLoopNeighborDirs 'F' = Just ((0, 1), (1, 0))
@@ -161,52 +163,52 @@ getLoopNeighborDirs 'J' = Just ((0, -1), (-1, 0))
 getLoopNeighborDirs '7' = Just ((0, -1), (1, 0))
 getLoopNeighborDirs _ = Nothing
 
-testLoop :: Grid -> Set (Int, Int) -> (Int, Int) -> Int -> (Set (Int, Int), Maybe Bool)
+testLoop :: Grid -> Set Pos -> Pos -> Int -> (Set Pos, Ring)
 testLoop grid seen startPos count' =
   case getLoopNeighborDirs (grid Map.! startPos) of
     Nothing -> error ("Invalid char at " ++ show startPos ++ ": " ++ show (grid Map.! startPos))
     Just (dir, _) -> innerLoop (Set.insert startPos seen) (neg dir, add startPos dir) (count' - 1)
      where
-      innerLoop :: Set (Int, Int) -> ((Int, Int), (Int, Int)) -> Int -> (Set (Int, Int), Maybe Bool)
-      innerLoop seen' (_, thisPos) count | thisPos == startPos = (seen', Just (count == 0))
+      innerLoop :: Set Pos -> (Pos, Pos) -> Int -> (Set Pos, Ring)
+      innerLoop seen' (_, thisPos) count | thisPos == startPos = (seen', if count == 0 then FullLoop else SmallRing)
       innerLoop seen' (lastDir, thisPos) count =
         if Set.member thisPos seen'
-          then (seen', Nothing)
+          then (seen', NoRing)
           else case getLoopNeighborDirs (grid Map.! thisPos) of
             Just (dir1, dir2) ->
               if dir1 == lastDir
                 then innerLoop seen'' (neg dir2, add dir2 thisPos) (count - 1)
                 else innerLoop seen'' (neg dir1, add dir1 thisPos) (count - 1)
-            _ -> (seen'', Nothing)
+            _ -> (seen'', NoRing)
        where
         seen'' = Set.insert thisPos seen'
 
-testInvalidLoops :: Grid -> [(Int, Int)] -> Int -> Maybe Bool
+testInvalidLoops :: Grid -> [Pos] -> Int -> Ring
 testInvalidLoops grid positions count = snd $ testForLoops' Set.empty positions
  where
-  testForLoops' :: Set (Int, Int) -> [(Int, Int)] -> (Set (Int, Int), Maybe Bool)
-  testForLoops' seen [] = (seen, Nothing)
+  testForLoops' :: Set Pos -> [Pos] -> (Set Pos, Ring)
+  testForLoops' seen [] = (seen, NoRing)
   testForLoops' seen (pos : rest) = case testLoop grid seen pos count of
-    (seen', Just result) -> (seen', Just result)
-    (seen', Nothing) -> testForLoops' seen' rest
+    (seen', NoRing) -> testForLoops' seen' rest
+    (seen', ringResult) -> (seen', ringResult)
 
-updateCandidateGrid :: Grid -> Map (Int, Int) [Char] -> [(Int, Int)] -> Maybe (Map (Int, Int) [Char])
+updateCandidateGrid :: Grid -> Map Pos [Char] -> [Pos] -> Maybe (Map Pos [Char])
 updateCandidateGrid grid oldCandidates positions = if any invalidCandidate updatedCandidates then Nothing else Just newCandidates
  where
-  fixCandidateGrid :: Grid -> (Int, Int) -> [((Int, Int), [Char])]
+  fixCandidateGrid :: Grid -> Pos -> [(Pos, [Char])]
   fixCandidateGrid grid' pos = map (\n -> (n, getCandidates grid' n)) neighbors'
    where
     -- cleanedMap = Map.delete pos candidateMap
     neighbors' = filter (\p -> '.' == Map.findWithDefault '#' p grid) $ map (add pos) neighbors
 
-  invalidCandidate :: ((Int, Int), [Char]) -> Bool
+  invalidCandidate :: (Pos, [Char]) -> Bool
   invalidCandidate (_, chars) = length chars < 2
 
   cleanedCandidatesMap = Map.withoutKeys oldCandidates (Set.fromList positions)
   updatedCandidates = concat [fixCandidateGrid grid p | p <- positions]
   newCandidates = Map.union (Map.fromList updatedCandidates) cleanedCandidatesMap
 
-fillMissingGrid2 :: Grid -> Map (Int, Int) [Char] -> Int -> Maybe Grid
+fillMissingGrid2 :: Grid -> Map Pos [Char] -> Int -> Maybe Grid
 fillMissingGrid2 previousGrid previousCandidateGrid count = tryCandidates
  where
   tryCandidates :: Maybe Grid
@@ -217,8 +219,8 @@ fillMissingGrid2 previousGrid previousCandidateGrid count = tryCandidates
       try [] = Nothing
       try (candidate : remaining) =
         case (validLoopOrOpen, newCandidateGrid) of
-          (Just False, _) -> try remaining
-          (Just True, _) -> Just nextGrid
+          (FullLoop, _) -> Just nextGrid
+          (SmallRing, _) -> try remaining
           (_, Just newCandidateGrid') ->
             case fillMissingGrid2 nextGrid newCandidateGrid' count of
               Nothing -> try remaining
@@ -230,26 +232,10 @@ fillMissingGrid2 previousGrid previousCandidateGrid count = tryCandidates
         newCandidateGrid = updateCandidateGrid nextGrid previousCandidateGrid (pos : newTiles)
     _ -> Nothing
    where
-    candidateFilter :: ((Int, Int), [Char]) -> Bool
+    candidateFilter :: (Pos, [Char]) -> Bool
     candidateFilter (_, cands) = case cands of
       [_, _] -> True
       _ -> False
-
--- tryCandidates :: [(Int, Int)] -> Maybe Grid
--- tryCandidates [] = Nothing
--- tryCandidates (c : rest) = case getCandidates newGrid c of
---   Just ['#'] -> Nothing
---   Just candidates -> try candidates
---    where
---     try :: [Char] -> Maybe Grid
---     try [] = Nothing
---     try (candidate : remaining) = case fillMissingGrid2 nextGrid newCandMap count of
---       Nothing -> try remaining
---       result -> result
---      where
---       nextGrid = Map.insert c candidate newGrid
---       newCandMap = fixCandidateGrid newGrid candMap c
---   Nothing -> tryCandidates rest
 
 part2 :: Solver Integer
 part2 input = maybe 0 printTime newGrid
